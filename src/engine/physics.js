@@ -295,7 +295,7 @@ export function updateIons(state, dt) {
     ion.age += dt;
 
     for (const n of state.nodes) {
-      if ((n.type !== 'relay' && n.type !== 'prism') || n.id === ion.lastNodeId) continue;
+      if ((n.type !== 'relay' && n.type !== 'prism' && n.type !== 'coil') || n.id === ion.lastNodeId) continue;
       const r = n.radius || 20;
       if (segmentCircleHit(prevX, prevY, ion.x, ion.y, n.x, n.y, r)) {
         const speed = Math.hypot(ion.vx, ion.vy) || ION_SPEED;
@@ -305,6 +305,13 @@ export function updateIons(state, dt) {
           ion.vy = Math.sin(n.angle) * speed;
           ion.x = n.x + Math.cos(n.angle) * exitR;
           ion.y = n.y + Math.sin(n.angle) * exitR;
+          ion.lastNodeId = n.id;
+        } else if (n.type === 'coil') {
+          const outAngle = Math.atan2(ion.vy, ion.vx) + (n.deflection || Math.PI / 3) * n.polarity;
+          ion.vx = Math.cos(outAngle) * speed;
+          ion.vy = Math.sin(outAngle) * speed;
+          ion.x = n.x + Math.cos(outAngle) * exitR;
+          ion.y = n.y + Math.sin(outAngle) * exitR;
           ion.lastNodeId = n.id;
         } else if (n.type === 'prism') {
           ion.absorbed = true;
