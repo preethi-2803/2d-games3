@@ -61,7 +61,7 @@ export function traceBeams(state, dt) {
     n.isHit = false;
   }
 
-  function castRay(ox, oy, angle, color, power, depth) {
+  function castRay(ox, oy, angle, color, power, depth, ignoreNodeId = null) {
     if (depth > MAX_BEAM_DEPTH) return;
 
     const dx = Math.cos(angle);
@@ -86,6 +86,7 @@ export function traceBeams(state, dt) {
 
     // Check interactive nodes
     for (const n of state.nodes) {
+      if (n.id === ignoreNodeId) continue;
       const r = n.radius || 20;
       const t = rayCircleIntersect(ox, oy, dx, dy, n.x, n.y, r);
       if (t !== null && t < closestT) {
@@ -129,7 +130,7 @@ export function traceBeams(state, dt) {
       nodeHits.set(hitTarget.id, (nodeHits.get(hitTarget.id) || 0) + power);
 
       if (hitTarget.type === 'relay') {
-        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1);
+        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1, hitTarget.id);
       } else if (hitTarget.type === 'prism') {
         const offsets = hitTarget.splitOffsets || [-0.45, 0.45];
         const colors = hitTarget.splitColors || ['cobalt', 'amber'];
@@ -140,14 +141,15 @@ export function traceBeams(state, dt) {
             hitTarget.angle + off,
             colors[idx % colors.length],
             power * 0.75,
-            depth + 1
+            depth + 1,
+            hitTarget.id
           );
         });
       } else if (hitTarget.type === 'coil') {
         const bend = (hitTarget.deflection || Math.PI / 3) * hitTarget.polarity;
-        castRay(hitTarget.x, hitTarget.y, angle + bend, color, power, depth + 1);
+        castRay(hitTarget.x, hitTarget.y, angle + bend, color, power, depth + 1, hitTarget.id);
       } else if (hitTarget.type === 'quadrupole') {
-        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1);
+        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1, hitTarget.id);
       }
     }
   }
