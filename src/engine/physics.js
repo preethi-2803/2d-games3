@@ -260,6 +260,7 @@ export function updateIons(state, dt) {
   }
 
   const spawnedChildren = [];
+  const ionQuadHits = new Map();
 
   for (const ion of state.ions) {
     for (const n of state.nodes) {
@@ -295,17 +296,20 @@ export function updateIons(state, dt) {
     ion.age += dt;
 
     for (const n of state.nodes) {
-      if ((n.type !== 'relay' && n.type !== 'prism' && n.type !== 'coil') || n.id === ion.lastNodeId) continue;
+      if ((n.type !== 'relay' && n.type !== 'prism' && n.type !== 'coil' && n.type !== 'quadrupole') || n.id === ion.lastNodeId) continue;
       const r = n.radius || 20;
       if (segmentCircleHit(prevX, prevY, ion.x, ion.y, n.x, n.y, r)) {
         const speed = Math.hypot(ion.vx, ion.vy) || ION_SPEED;
         const exitR = r + 1;
-        if (n.type === 'relay') {
+        if (n.type === 'relay' || n.type === 'quadrupole') {
           ion.vx = Math.cos(n.angle) * speed;
           ion.vy = Math.sin(n.angle) * speed;
           ion.x = n.x + Math.cos(n.angle) * exitR;
           ion.y = n.y + Math.sin(n.angle) * exitR;
           ion.lastNodeId = n.id;
+          if (n.type === 'quadrupole') {
+            ionQuadHits.set(n.id, (ionQuadHits.get(n.id) || 0) + (ion.power || 1));
+          }
         } else if (n.type === 'coil') {
           const outAngle = Math.atan2(ion.vy, ion.vx) + (n.deflection || Math.PI / 3) * n.polarity;
           ion.vx = Math.cos(outAngle) * speed;
@@ -339,7 +343,22 @@ export function updateIons(state, dt) {
 
     if (ion.absorbed) continue;
 
-    for (const rec of state.receivers) {
+    for (const n of state.nodes) {
+    if (n.type === 'quadrupole') {
+      const incoming = ionQuadHits.get(n.id) || 0;
+      const threshold = n.safePower || 1.2;
+      if (incoming > threshold) {
+        n.heat = Math.min(1, (n.heat || 0) + dt * 0.45 * (incoming - threshold));
+      } else {
+        n.heat = Math.max(0, (n.heat || 0) - dt * 0.35);
+      }
+      if (n.heat >= 1) {
+        state.failed = true;
+      }
+    }
+  }
+
+  for (const rec of state.receivers) {
       if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
       const r = rec.radius || 24;
       if (segmentCircleHit(prevX, prevY, ion.x, ion.y, rec.x, rec.y, r)) {
@@ -348,6 +367,21 @@ export function updateIons(state, dt) {
         }
         ion.absorbed = true;
         break;
+      }
+    }
+  }
+
+  for (const n of state.nodes) {
+    if (n.type === 'quadrupole') {
+      const incoming = ionQuadHits.get(n.id) || 0;
+      const threshold = n.safePower || 1.2;
+      if (incoming > threshold) {
+        n.heat = Math.min(1, (n.heat || 0) + dt * 0.45 * (incoming - threshold));
+      } else {
+        n.heat = Math.max(0, (n.heat || 0) - dt * 0.35);
+      }
+      if (n.heat >= 1) {
+        state.failed = true;
       }
     }
   }
