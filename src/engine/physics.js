@@ -292,6 +292,21 @@ export function updateIons(state, dt) {
     ion.y += ion.vy * dt;
     ion.age += dt;
 
+    for (const n of state.nodes) {
+      if (n.type !== 'relay' || n.id === ion.lastNodeId) continue;
+      const r = n.radius || 20;
+      if (segmentCircleHit(prevX, prevY, ion.x, ion.y, n.x, n.y, r)) {
+        const speed = Math.hypot(ion.vx, ion.vy) || ION_SPEED;
+        ion.vx = Math.cos(n.angle) * speed;
+        ion.vy = Math.sin(n.angle) * speed;
+        const exitR = r + 1;
+        ion.x = n.x + Math.cos(n.angle) * exitR;
+        ion.y = n.y + Math.sin(n.angle) * exitR;
+        ion.lastNodeId = n.id;
+        break;
+      }
+    }
+
     for (const rec of state.receivers) {
       if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
       const r = rec.radius || 24;
