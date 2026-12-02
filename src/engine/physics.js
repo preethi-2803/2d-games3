@@ -4,6 +4,18 @@ const ION_SPEED = 260;
 const ION_EMIT_INTERVAL = 0.14;
 const ION_MAX_AGE = 4.0;
 const MAX_IONS = 120;
+const ION_RECEIVER_WINDOW = 0.6;
+
+function segmentCircleHit(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(cx - x1, cy - y1) <= r;
+  const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+  const px = x1 + t * dx;
+  const py = y1 + t * dy;
+  return Math.hypot(cx - px, cy - py) <= r;
+}
 
 function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
   const fx = ox - cx;
@@ -226,6 +238,8 @@ export function traceBeams(state, dt) {
 export function updateIons(state, dt) {
   if (!state.ions) state.ions = [];
   if (typeof state.ionEmitTimer !== 'number') state.ionEmitTimer = 0;
+  if (typeof state.ionClock !== 'number') state.ionClock = 0;
+  state.ionClock += dt;
 
   state.ionEmitTimer += dt;
   while (state.ionEmitTimer >= ION_EMIT_INTERVAL) {
@@ -239,6 +253,7 @@ export function updateIons(state, dt) {
         vy: Math.sin(em.angle) * ION_SPEED,
         color: em.color || 'cobalt',
         power: em.power || 1,
+        streamId: em.id,
         age: 0,
       });
     }
@@ -271,13 +286,36 @@ export function updateIons(state, dt) {
       }
     }
 
+    const prevX = ion.x;
+    const prevY = ion.y;
     ion.x += ion.vx * dt;
     ion.y += ion.vy * dt;
     ion.age += dt;
+
+    for (const rec of state.receivers) {
+      if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
+      const r = rec.radius || 24;
+      if (segmentCircleHit(prevX, prevY, ion.x, ion.y, rec.x, rec.y, r)) {
+        if (rec.requiredColor === 'any' || rec.requiredColor === ion.color) {
+          rec.ionStreamTimers.set(ion.streamId, state.ionClock + ION_RECEIVER_WINDOW);
+        }
+        ion.absorbed = true;
+        break;
+      }
+    }
+  }
+
+  for (const rec of state.receivers) {
+    if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
+    for (const [sid, exp] of rec.ionStreamTimers.entries()) {
+      if (exp <= state.ionClock) rec.ionStreamTimers.delete(sid);
+    }
+    rec.ionActiveStreams = rec.ionStreamTimers.size;
   }
 
   state.ions = state.ions.filter(
     (ion) =>
+      !ion.absorbed &&
       ion.age < ION_MAX_AGE &&
       ion.x >= -20 &&
       ion.x <= 980 &&
