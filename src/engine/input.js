@@ -79,6 +79,12 @@ export class InputHandler {
       this.draggingNode = null;
     });
 
+    this.canvas.addEventListener('pointercancel', () => {
+      this.draggingNode = null;
+      this.hasDragged = false;
+      this.pointerDownPos = null;
+    });
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'r' || e.key === 'R') {
         this.onReset();

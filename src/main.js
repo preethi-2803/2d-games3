@@ -66,7 +66,11 @@ function openLevelModal() {
 new InputHandler(
   canvas,
   () => state,
-  () => loadLevel(manager.currentIndex)
+  () => {
+    if (levelModal.classList.contains('hidden')) {
+      loadLevel(manager.currentIndex);
+    }
+  }
 );
 
 btnPrev.onclick = () => loadLevel(manager.currentIndex - 1);
