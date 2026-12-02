@@ -127,8 +127,12 @@ export function traceBeams(state, dt) {
     if (hitKind === 'field') {
       const fieldR = hitTarget.fieldRadius || 75;
       const strength = hitTarget.fieldStrength || 0.35;
-      const relX = ex - hitTarget.x;
-      const relY = ey - hitTarget.y;
+      const tProj = (hitTarget.x - ox) * dx + (hitTarget.y - oy) * dy;
+      const tEval = Math.max(closestT, tProj);
+      const px = ox + dx * tEval;
+      const py = oy + dy * tEval;
+      const relX = px - hitTarget.x;
+      const relY = py - hitTarget.y;
       const theta = hitTarget.angle || 0;
       const cosT = Math.cos(theta);
       const sinT = Math.sin(theta);
