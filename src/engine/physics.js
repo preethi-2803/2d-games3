@@ -343,21 +343,6 @@ export function updateIons(state, dt) {
 
     if (ion.absorbed) continue;
 
-    for (const n of state.nodes) {
-    if (n.type === 'quadrupole') {
-      const incoming = ionQuadHits.get(n.id) || 0;
-      const threshold = n.safePower || 1.2;
-      if (incoming > threshold) {
-        n.ionHeat = Math.min(1, (n.ionHeat || 0) + dt * 0.45 * (incoming - threshold));
-      } else {
-        n.ionHeat = Math.max(0, (n.ionHeat || 0) - dt * 0.35);
-      }
-      if (n.ionHeat >= 1) {
-        state.failed = true;
-      }
-    }
-  }
-
   for (const rec of state.receivers) {
       if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
       const r = rec.radius || 24;
