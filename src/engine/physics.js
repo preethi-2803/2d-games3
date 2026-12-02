@@ -259,6 +259,8 @@ export function updateIons(state, dt) {
     }
   }
 
+  const spawnedChildren = [];
+
   for (const ion of state.ions) {
     for (const n of state.nodes) {
       if (n.type !== 'quadrupole') continue;
@@ -293,19 +295,42 @@ export function updateIons(state, dt) {
     ion.age += dt;
 
     for (const n of state.nodes) {
-      if (n.type !== 'relay' || n.id === ion.lastNodeId) continue;
+      if ((n.type !== 'relay' && n.type !== 'prism') || n.id === ion.lastNodeId) continue;
       const r = n.radius || 20;
       if (segmentCircleHit(prevX, prevY, ion.x, ion.y, n.x, n.y, r)) {
         const speed = Math.hypot(ion.vx, ion.vy) || ION_SPEED;
-        ion.vx = Math.cos(n.angle) * speed;
-        ion.vy = Math.sin(n.angle) * speed;
         const exitR = r + 1;
-        ion.x = n.x + Math.cos(n.angle) * exitR;
-        ion.y = n.y + Math.sin(n.angle) * exitR;
-        ion.lastNodeId = n.id;
+        if (n.type === 'relay') {
+          ion.vx = Math.cos(n.angle) * speed;
+          ion.vy = Math.sin(n.angle) * speed;
+          ion.x = n.x + Math.cos(n.angle) * exitR;
+          ion.y = n.y + Math.sin(n.angle) * exitR;
+          ion.lastNodeId = n.id;
+        } else if (n.type === 'prism') {
+          ion.absorbed = true;
+          const offsets = n.splitOffsets || [-0.45, 0.45];
+          const colors = n.splitColors || ['cobalt', 'amber'];
+          offsets.forEach((off, idx) => {
+            if (state.ions.length + spawnedChildren.length >= MAX_IONS) return;
+            const outAngle = (n.angle || 0) + off;
+            spawnedChildren.push({
+              x: n.x + Math.cos(outAngle) * exitR,
+              y: n.y + Math.sin(outAngle) * exitR,
+              vx: Math.cos(outAngle) * speed,
+              vy: Math.sin(outAngle) * speed,
+              color: colors[idx % colors.length],
+              power: (ion.power || 1) * 0.75,
+              streamId: `${ion.streamId}:${idx}`,
+              lastNodeId: n.id,
+              age: ion.age,
+            });
+          });
+        }
         break;
       }
     }
+
+    if (ion.absorbed) continue;
 
     for (const rec of state.receivers) {
       if (!rec.ionStreamTimers) rec.ionStreamTimers = new Map();
@@ -337,4 +362,9 @@ export function updateIons(state, dt) {
       ion.y >= -20 &&
       ion.y <= 620
   );
+
+  for (const child of spawnedChildren) {
+    if (state.ions.length >= MAX_IONS) break;
+    state.ions.push(child);
+  }
 }
