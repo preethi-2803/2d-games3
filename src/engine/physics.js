@@ -1,0 +1,183 @@
+const MAX_BEAM_DEPTH = 16;
+const MAX_RAY_DIST = 1400;
+
+function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
+  const fx = ox - cx;
+  const fy = oy - cy;
+  const b = 2 * (fx * dx + fy * dy);
+  const c = fx * fx + fy * fy - r * r;
+  let disc = b * b - 4 * c;
+  if (disc < 0) return null;
+  disc = Math.sqrt(disc);
+  const t1 = (-b - disc) / 2;
+  const t2 = (-b + disc) / 2;
+  if (t1 > 2) return t1;
+  if (t2 > 2) return t2;
+  return null;
+}
+
+function rayRectIntersect(ox, oy, dx, dy, rx, ry, rw, rh) {
+  const invX = dx !== 0 ? 1 / dx : 1e9;
+  const invY = dy !== 0 ? 1 / dy : 1e9;
+
+  const t1 = (rx - ox) * invX;
+  const t2 = (rx + rw - ox) * invX;
+  const t3 = (ry - oy) * invY;
+  const t4 = (ry + rh - oy) * invY;
+
+  const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+  const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+
+  if (tmax < 0 || tmin > tmax) return null;
+  const t = tmin > 2 ? tmin : tmax > 2 ? tmax : null;
+  return t;
+}
+
+export function updateHazards(state, dt, elapsed) {
+  for (const h of state.hazards) {
+    if (h.type === 'tremor_pillar') {
+      const phase = elapsed * (h.speed || 1.4) + (h.phase || 0);
+      const offset = Math.sin(phase) * (h.amplitude || 60);
+      if (h.axis === 'x') {
+        h.x = h.baseX + offset;
+      } else {
+        h.y = h.baseY + offset;
+      }
+    }
+  }
+}
+
+export function traceBeams(state, dt) {
+  const segments = [];
+  const receiverHits = new Map();
+  const nodeHits = new Map();
+
+  for (const r of state.receivers) {
+    r.activeStreams = 0;
+    r.receivedColors = [];
+  }
+
+  for (const n of state.nodes) {
+    n.isHit = false;
+  }
+
+  function castRay(ox, oy, angle, color, power, depth) {
+    if (depth > MAX_BEAM_DEPTH) return;
+
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+
+    let closestT = MAX_RAY_DIST;
+    let hitTarget = null;
+    let hitKind = null;
+
+    // Check walls, gates, and tremor pillars
+    for (const h of state.hazards) {
+      const t = rayRectIntersect(ox, oy, dx, dy, h.x, h.y, h.w, h.h);
+      if (t !== null && t < closestT) {
+        if (h.type === 'gate' && h.allowedColor === color) {
+          continue; // Matching color passes through
+        }
+        closestT = t;
+        hitTarget = h;
+        hitKind = 'hazard';
+      }
+    }
+
+    // Check interactive nodes
+    for (const n of state.nodes) {
+      const r = n.radius || 20;
+      const t = rayCircleIntersect(ox, oy, dx, dy, n.x, n.y, r);
+      if (t !== null && t < closestT) {
+        closestT = t;
+        hitTarget = n;
+        hitKind = 'node';
+      }
+    }
+
+    // Check receivers
+    for (const rec of state.receivers) {
+      const r = rec.radius || 24;
+      const t = rayCircleIntersect(ox, oy, dx, dy, rec.x, rec.y, r);
+      if (t !== null && t < closestT) {
+        closestT = t;
+        hitTarget = rec;
+        hitKind = 'receiver';
+      }
+    }
+
+    const ex = ox + dx * closestT;
+    const ey = oy + dy * closestT;
+
+    segments.push({ x1: ox, y1: oy, x2: ex, y2: ey, color, power });
+
+    if (!hitTarget) return;
+
+    if (hitKind === 'receiver') {
+      const colorOk =
+        hitTarget.requiredColor === 'any' || hitTarget.requiredColor === color;
+      if (colorOk) {
+        hitTarget.activeStreams += 1;
+        hitTarget.receivedColors.push(color);
+        receiverHits.set(hitTarget.id, true);
+      }
+      return;
+    }
+
+    if (hitKind === 'node') {
+      hitTarget.isHit = true;
+      nodeHits.set(hitTarget.id, (nodeHits.get(hitTarget.id) || 0) + power);
+
+      if (hitTarget.type === 'relay') {
+        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1);
+      } else if (hitTarget.type === 'prism') {
+        const offsets = hitTarget.splitOffsets || [-0.45, 0.45];
+        const colors = hitTarget.splitColors || ['cobalt', 'amber'];
+        offsets.forEach((off, idx) => {
+          castRay(
+            hitTarget.x,
+            hitTarget.y,
+            hitTarget.angle + off,
+            colors[idx % colors.length],
+            power * 0.75,
+            depth + 1
+          );
+        });
+      } else if (hitTarget.type === 'coil') {
+        const bend = (hitTarget.deflection || Math.PI / 3) * hitTarget.polarity;
+        castRay(hitTarget.x, hitTarget.y, angle + bend, color, power, depth + 1);
+      } else if (hitTarget.type === 'quadrupole') {
+        castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1);
+      }
+    }
+  }
+
+  for (const em of state.emitters) {
+    castRay(em.x, em.y, em.angle, em.color || 'cobalt', em.power || 1, 0);
+  }
+
+  // Update quadrupole heat & overload
+  for (const n of state.nodes) {
+    if (n.type === 'quadrupole') {
+      const incoming = nodeHits.get(n.id) || 0;
+      const threshold = n.safePower || 1.2;
+      if (incoming > threshold) {
+        n.heat = Math.min(1, (n.heat || 0) + dt * 0.45 * (incoming - threshold));
+      } else {
+        n.heat = Math.max(0, (n.heat || 0) - dt * 0.35);
+      }
+      if (n.heat >= 1) {
+        state.failed = true;
+      }
+    }
+  }
+
+  state.beams = segments;
+
+  // Check win condition: all receivers satisfied
+  const allSatisfied =
+    state.receivers.length > 0 &&
+    state.receivers.every((r) => r.activeStreams >= (r.requiredStreams || 1));
+
+  return allSatisfied;
+}

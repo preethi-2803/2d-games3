@@ -1,0 +1,203 @@
+const COLOR_MAP = {
+  cobalt: '#38bdf8',
+  amber: '#f59e0b',
+  emerald: '#10b981',
+  white: '#e2e8f0',
+  any: '#a78bfa',
+};
+
+export function renderScene(ctx, state, elapsed) {
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+
+  // Subtle background grid
+  ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+  ctx.lineWidth = 1;
+  const step = 40;
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += step) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = 0; y <= height; y += step) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+
+  // Draw hazards (walls, gates, tremor pillars)
+  for (const h of state.hazards) {
+    if (h.type === 'wall') {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.strokeRect(h.x, h.y, h.w, h.h);
+    } else if (h.type === 'gate') {
+      const c = COLOR_MAP[h.allowedColor] || '#38bdf8';
+      ctx.fillStyle = `${c}22`;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 2;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.strokeRect(h.x, h.y, h.w, h.h);
+    } else if (h.type === 'tremor_pillar') {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.strokeRect(h.x, h.y, h.w, h.h);
+    }
+  }
+
+  // Draw beams with glow
+  for (const b of state.beams) {
+    const c = COLOR_MAP[b.color] || '#38bdf8';
+    ctx.save();
+    ctx.strokeStyle = c;
+    ctx.shadowColor = c;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 3.5 * Math.min(1.4, b.power || 1);
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw emitters
+  for (const em of state.emitters) {
+    const c = COLOR_MAP[em.color] || '#38bdf8';
+    ctx.save();
+    ctx.translate(em.x, em.y);
+    ctx.rotate(em.angle);
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Nozzle
+    ctx.fillStyle = c;
+    ctx.fillRect(10, -4, 12, 8);
+    ctx.restore();
+  }
+
+  // Draw interactive nodes
+  for (const n of state.nodes) {
+    const r = n.radius || 20;
+    ctx.save();
+    ctx.translate(n.x, n.y);
+
+    if (n.type === 'coil') {
+      const col = n.polarity > 0 ? '#38bdf8' : '#f59e0b';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = col;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.polarity > 0 ? '+' : '−', 0, 1);
+    } else {
+      ctx.rotate(n.angle || 0);
+      ctx.fillStyle = n.isHit ? '#1e293b' : '#0f172a';
+      ctx.strokeStyle =
+        n.type === 'prism'
+          ? '#a78bfa'
+          : n.type === 'quadrupole'
+          ? '#f43f5e'
+          : '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Direction indicator
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(r - 3, 0);
+      ctx.stroke();
+
+      // Arrowhead
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(r + 2, 0);
+      ctx.lineTo(r - 7, -5);
+      ctx.lineTo(r - 7, 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Quadrupole heat ring
+    if (n.type === 'quadrupole' && (n.heat || 0) > 0.02) {
+      ctx.rotate(-(n.angle || 0));
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n.heat);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw receivers
+  for (const rec of state.receivers) {
+    const r = rec.radius || 24;
+    const c = COLOR_MAP[rec.requiredColor] || '#38bdf8';
+    const satisfied = rec.activeStreams >= (rec.requiredStreams || 1);
+    const pulse = satisfied ? 1 + Math.sin(elapsed * 6) * 0.08 : 1;
+
+    ctx.save();
+    ctx.translate(rec.x, rec.y);
+    ctx.scale(pulse, pulse);
+
+    ctx.fillStyle = satisfied ? `${c}33` : '#0f172a';
+    ctx.strokeStyle = c;
+    ctx.lineWidth = satisfied ? 4 : 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner core
+    ctx.fillStyle = satisfied ? c : '#334155';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    if ((rec.requiredStreams || 1) > 1) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${rec.activeStreams}/${rec.requiredStreams}`, 0, 1);
+    }
+
+    ctx.restore();
+  }
+}

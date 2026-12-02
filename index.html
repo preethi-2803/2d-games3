@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobalt Core — 6-Level Alignment Puzzle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-left">
+        <span class="brand">COBALT CORE</span>
+        <span id="level-badge">Level 1 / 6 — First Alignment</span>
+      </div>
+      <div class="hud-center">
+        <span id="objective-text">Route the beam into the receiver core.</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-prev" title="Previous Level">◀</button>
+        <button id="btn-select" title="Level Select">Levels</button>
+        <button id="btn-next" title="Next Level">▶</button>
+        <button id="btn-reset" title="Reset Level (R)">Reset</button>
+      </div>
+    </header>
+
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="960" height="600"></canvas>
+
+      <div id="overlay" class="hidden">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Level Complete</h2>
+          <p id="overlay-desc">Core alignment stabilized.</p>
+          <div class="overlay-actions">
+            <button id="btn-overlay-action" class="primary">Next Level</button>
+            <button id="btn-overlay-replay">Replay</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="level-modal" class="hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>Select Level</h3>
+            <button id="btn-close-modal">✕</button>
+          </div>
+          <div id="level-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="controls-hint">
+      <span>Click or drag rotatable nodes to aim • Click coils to toggle polarity • <strong>R</strong> to reset</span>
+      <span id="status-readout">Receivers: 0 / 1</span>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
