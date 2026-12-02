@@ -61,7 +61,7 @@ export function traceBeams(state, dt) {
     n.isHit = false;
   }
 
-  function castRay(ox, oy, angle, color, power, depth, ignoreNodeId = null) {
+  function castRay(ox, oy, angle, color, power, depth, ignoreNodeId = null, visitedFields = new Set()) {
     if (depth > MAX_BEAM_DEPTH) return;
 
     const dx = Math.cos(angle);
@@ -84,7 +84,7 @@ export function traceBeams(state, dt) {
       }
     }
 
-    // Check interactive nodes
+    // Check interactive nodes (and quadrupole outer field zones)
     for (const n of state.nodes) {
       if (n.id === ignoreNodeId) continue;
       const r = n.radius || 20;
@@ -93,6 +93,16 @@ export function traceBeams(state, dt) {
         closestT = t;
         hitTarget = n;
         hitKind = 'node';
+      }
+
+      if (n.type === 'quadrupole' && !visitedFields.has(n.id)) {
+        const fieldR = n.fieldRadius || 75;
+        const ft = rayCircleIntersect(ox, oy, dx, dy, n.x, n.y, fieldR);
+        if (ft !== null && ft < closestT) {
+          closestT = ft;
+          hitTarget = n;
+          hitKind = 'field';
+        }
       }
     }
 
@@ -113,6 +123,27 @@ export function traceBeams(state, dt) {
     segments.push({ x1: ox, y1: oy, x2: ex, y2: ey, color, power });
 
     if (!hitTarget) return;
+
+    if (hitKind === 'field') {
+      const fieldR = hitTarget.fieldRadius || 75;
+      const strength = hitTarget.fieldStrength || 0.35;
+      const relX = ex - hitTarget.x;
+      const relY = ey - hitTarget.y;
+      const theta = hitTarget.angle || 0;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const u = relX * cosT + relY * sinT;
+      const v = -relX * sinT + relY * cosT;
+      const dist = Math.hypot(u, v);
+      const falloff = Math.max(0, 1 - dist / fieldR);
+      const phi = Math.atan2(v, u);
+      const delta = Math.max(-strength, Math.min(strength, strength * falloff * Math.sin(2 * phi)));
+
+      const nextVisited = new Set(visitedFields);
+      nextVisited.add(hitTarget.id);
+      castRay(ex, ey, angle + delta, color, power, depth + 1, ignoreNodeId, nextVisited);
+      return;
+    }
 
     if (hitKind === 'receiver') {
       const colorOk =

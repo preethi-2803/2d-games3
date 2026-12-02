@@ -21,7 +21,7 @@ export function createLevel6() {
         splitColors: ['cobalt', 'amber'],
       },
       { id: 'c1', type: 'coil', x: 390, y: 160, polarity: 1, deflection: Math.PI / 3, radius: 21 },
-      { id: 'q1', type: 'quadrupole', x: 390, y: 440, angle: -Math.PI / 4, radius: 21, safePower: 1.1, heat: 0, poles: ['N', 'S', 'N', 'S'] },
+      { id: 'q1', type: 'quadrupole', x: 390, y: 440, angle: -Math.PI / 4, radius: 21, fieldRadius: 75, fieldStrength: 0.35, safePower: 1.1, heat: 0, poles: ['N', 'S', 'N', 'S'] },
       { id: 'n1', type: 'relay', x: 640, y: 160, angle: Math.PI * 0.75, radius: 20 },
       { id: 'n2', type: 'relay', x: 640, y: 440, angle: -Math.PI * 0.75, radius: 20 },
     ],

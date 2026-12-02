@@ -153,6 +153,17 @@ export function renderScene(ctx, state, elapsed) {
 
       // Four-pole N/S/N/S markers for quadrupole nodes
       if (n.type === 'quadrupole') {
+        const fieldR = n.fieldRadius || 75;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, fieldR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
         const poles = n.poles || ['N', 'S', 'N', 'S'];
         for (let i = 0; i < 4; i++) {
           const pAngle = (i * Math.PI) / 2;
