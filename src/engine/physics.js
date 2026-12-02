@@ -1,5 +1,9 @@
 const MAX_BEAM_DEPTH = 16;
 const MAX_RAY_DIST = 1400;
+const ION_SPEED = 260;
+const ION_EMIT_INTERVAL = 0.14;
+const ION_MAX_AGE = 4.0;
+const MAX_IONS = 120;
 
 function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
   const fx = ox - cx;
@@ -217,4 +221,67 @@ export function traceBeams(state, dt) {
     state.receivers.every((r) => r.activeStreams >= (r.requiredStreams || 1));
 
   return allSatisfied;
+}
+
+export function updateIons(state, dt) {
+  if (!state.ions) state.ions = [];
+  if (typeof state.ionEmitTimer !== 'number') state.ionEmitTimer = 0;
+
+  state.ionEmitTimer += dt;
+  while (state.ionEmitTimer >= ION_EMIT_INTERVAL) {
+    state.ionEmitTimer -= ION_EMIT_INTERVAL;
+    for (const em of state.emitters) {
+      if (state.ions.length >= MAX_IONS) break;
+      state.ions.push({
+        x: em.x,
+        y: em.y,
+        vx: Math.cos(em.angle) * ION_SPEED,
+        vy: Math.sin(em.angle) * ION_SPEED,
+        color: em.color || 'cobalt',
+        power: em.power || 1,
+        age: 0,
+      });
+    }
+  }
+
+  for (const ion of state.ions) {
+    for (const n of state.nodes) {
+      if (n.type !== 'quadrupole') continue;
+      const fieldR = n.fieldRadius || 75;
+      const strength = n.fieldStrength || 0.35;
+      const relX = ion.x - n.x;
+      const relY = ion.y - n.y;
+      const dist = Math.hypot(relX, relY);
+      if (dist > 1e-4 && dist < fieldR) {
+        const theta = n.angle || 0;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const u = relX * cosT + relY * sinT;
+        const v = -relX * sinT + relY * cosT;
+        const falloff = Math.max(0, 1 - dist / fieldR);
+        const phi = Math.atan2(v, u);
+        const omega = strength * falloff * Math.sin(2 * phi) * (ION_SPEED / fieldR);
+        const dAngle = omega * dt;
+        const cosD = Math.cos(dAngle);
+        const sinD = Math.sin(dAngle);
+        const nvx = ion.vx * cosD - ion.vy * sinD;
+        const nvy = ion.vx * sinD + ion.vy * cosD;
+        ion.vx = nvx;
+        ion.vy = nvy;
+      }
+    }
+
+    ion.x += ion.vx * dt;
+    ion.y += ion.vy * dt;
+    ion.age += dt;
+  }
+
+  state.ions = state.ions.filter(
+    (ion) =>
+      ion.age < ION_MAX_AGE &&
+      ion.x >= -20 &&
+      ion.x <= 980 &&
+      ion.y >= -20 &&
+      ion.y <= 620
+  );
 }

@@ -72,6 +72,28 @@ export function renderScene(ctx, state, elapsed) {
     ctx.restore();
   }
 
+  // Draw moving ions
+  if (state.ions && state.ions.length > 0) {
+    for (const ion of state.ions) {
+      const c = COLOR_MAP[ion.color] || '#38bdf8';
+      const r = 4 * Math.min(1.4, ion.power || 1);
+      ctx.save();
+      ctx.fillStyle = c;
+      ctx.shadowColor = c;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(ion.x, ion.y, r * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // Draw emitters
   for (const em of state.emitters) {
     const c = COLOR_MAP[em.color] || '#38bdf8';

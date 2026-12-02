@@ -1,5 +1,5 @@
 import { InputHandler } from './engine/input.js';
-import { updateHazards, traceBeams } from './engine/physics.js';
+import { updateHazards, traceBeams, updateIons } from './engine/physics.js';
 import { renderScene } from './engine/renderer.js';
 import { sound } from './engine/audio.js';
 import { LevelManager } from './levels/levelManager.js';
@@ -33,6 +33,8 @@ let elapsed = 0;
 
 function loadLevel(index) {
   state = manager.load(index);
+  state.ions = [];
+  state.ionEmitTimer = 0;
   overlay.classList.add('hidden');
   levelBadge.textContent = `Level ${state.id} / ${manager.total} — ${state.name}`;
   objectiveText.textContent = state.objective;
@@ -87,6 +89,7 @@ function loop(now) {
 
   if (state && !state.won && !state.failed) {
     updateHazards(state, dt, elapsed);
+    updateIons(state, dt);
     const allSatisfied = traceBeams(state, dt);
 
     const satisfiedCount = state.receivers.filter(
