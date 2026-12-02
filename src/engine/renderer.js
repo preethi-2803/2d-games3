@@ -150,6 +150,32 @@ export function renderScene(ctx, state, elapsed) {
       ctx.lineTo(r - 7, 5);
       ctx.closePath();
       ctx.fill();
+
+      // Four-pole N/S/N/S markers for quadrupole nodes
+      if (n.type === 'quadrupole') {
+        const poles = n.poles || ['N', 'S', 'N', 'S'];
+        for (let i = 0; i < 4; i++) {
+          const pAngle = (i * Math.PI) / 2;
+          const px = Math.cos(pAngle) * (r - 2);
+          const py = Math.sin(pAngle) * (r - 2);
+          const isNorth = poles[i] === 'N';
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(-n.angle || 0);
+          ctx.fillStyle = isNorth ? '#38bdf8' : '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#030712';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(poles[i], 0, 0.5);
+          ctx.restore();
+        }
+      }
     }
 
     // Quadrupole heat ring
