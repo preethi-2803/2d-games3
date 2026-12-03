@@ -100,13 +100,6 @@ export function updateHazards(state, dt, elapsed) {
 
 export function traceBeams(state, dt) {
   const segments = [];
-  const receiverHits = new Map();
-  const nodeHits = new Map();
-
-  for (const r of state.receivers) {
-    r.activeStreams = 0;
-    r.receivedColors = [];
-  }
 
   for (const n of state.nodes) {
     n.isHit = false;
@@ -201,19 +194,11 @@ export function traceBeams(state, dt) {
     }
 
     if (hitKind === 'receiver') {
-      const colorOk =
-        hitTarget.requiredColor === 'any' || hitTarget.requiredColor === color;
-      if (colorOk) {
-        hitTarget.activeStreams += 1;
-        hitTarget.receivedColors.push(color);
-        receiverHits.set(hitTarget.id, true);
-      }
       return;
     }
 
     if (hitKind === 'node') {
       hitTarget.isHit = true;
-      nodeHits.set(hitTarget.id, (nodeHits.get(hitTarget.id) || 0) + power);
 
       if (hitTarget.type === 'relay') {
         castRay(hitTarget.x, hitTarget.y, hitTarget.angle, color, power, depth + 1, hitTarget.id);
@@ -244,30 +229,7 @@ export function traceBeams(state, dt) {
     castRay(em.x, em.y, em.angle, em.color || 'cobalt', em.power || 1, 0);
   }
 
-  // Update quadrupole heat & overload
-  for (const n of state.nodes) {
-    if (n.type === 'quadrupole') {
-      const incoming = nodeHits.get(n.id) || 0;
-      const threshold = n.safePower || 1.2;
-      if (incoming > threshold) {
-        n.heat = Math.min(1, (n.heat || 0) + dt * 0.45 * (incoming - threshold));
-      } else {
-        n.heat = Math.max(0, (n.heat || 0) - dt * 0.35);
-      }
-      if (n.heat >= 1) {
-        state.failed = true;
-      }
-    }
-  }
-
   state.beams = segments;
-
-  // Check win condition: all receivers satisfied
-  const allSatisfied =
-    state.receivers.length > 0 &&
-    state.receivers.every((r) => r.activeStreams >= (r.requiredStreams || 1));
-
-  return allSatisfied;
 }
 
 export function updateIons(state, dt) {
@@ -450,4 +412,9 @@ export function updateIons(state, dt) {
     if (state.ions.length >= MAX_IONS) break;
     state.ions.push(child);
   }
+
+  return (
+    state.receivers.length > 0 &&
+    state.receivers.every((r) => (r.ionActiveStreams || 0) >= (r.requiredStreams || 1))
+  );
 }
