@@ -85,6 +85,8 @@ function rayRectIntersect(ox, oy, dx, dy, rx, ry, rw, rh) {
 export function updateHazards(state, dt, elapsed) {
   for (const h of state.hazards) {
     if (h.type === 'tremor_pillar') {
+      h.prevX = h.x;
+      h.prevY = h.y;
       const phase = elapsed * (h.speed || 1.4) + (h.phase || 0);
       const offset = Math.sin(phase) * (h.amplitude || 60);
       if (h.axis === 'x') {
@@ -331,6 +333,18 @@ export function updateIons(state, dt) {
     for (const h of state.hazards) {
       if (h.type === 'gate' && h.allowedColor !== ion.color) {
         if (segmentRectHit(prevX, prevY, ion.x, ion.y, h.x, h.y, h.w, h.h)) {
+          ion.absorbed = true;
+          break;
+        }
+      } else if (h.type === 'wall') {
+        if (segmentRectHit(prevX, prevY, ion.x, ion.y, h.x, h.y, h.w, h.h)) {
+          ion.absorbed = true;
+          break;
+        }
+      } else if (h.type === 'tremor_pillar') {
+        const hPrevX = typeof h.prevX === 'number' ? h.prevX : h.x;
+        const hPrevY = typeof h.prevY === 'number' ? h.prevY : h.y;
+        if (segmentRectHit(prevX - hPrevX, prevY - hPrevY, ion.x - h.x, ion.y - h.y, 0, 0, h.w, h.h)) {
           ion.absorbed = true;
           break;
         }
