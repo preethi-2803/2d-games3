@@ -14,7 +14,7 @@ export function createLevel2() {
         type: 'prism',
         x: 320,
         y: 300,
-        angle: 0,
+        angle: Math.PI / 6,
         radius: 24,
         splitOffsets: [-0.55, 0.55],
         splitColors: ['cobalt', 'amber'],
