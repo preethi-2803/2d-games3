@@ -10,8 +10,8 @@ export function createLevel4() {
     ],
     nodes: [
       { id: 'n1', type: 'relay', x: 260, y: 300, angle: -Math.PI / 4, radius: 20 },
-      { id: 'n2', type: 'relay', x: 480, y: 140, angle: Math.PI / 4, radius: 20 },
-      { id: 'n3', type: 'relay', x: 680, y: 360, angle: 0, radius: 20 },
+      { id: 'n2', type: 'relay', x: 468, y: 180, angle: Math.PI / 4, radius: 20 },
+      { id: 'n3', type: 'relay', x: 648, y: 360, angle: 0, radius: 20 },
     ],
     hazards: [
       { type: 'tremor_pillar', baseX: 350, baseY: 160, x: 350, y: 160, w: 32, h: 110, axis: 'y', amplitude: 75, speed: 1.5, phase: 0 },
