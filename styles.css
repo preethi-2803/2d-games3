@@ -1,13 +1,14 @@
 :root {
-  --bg: #070b14;
-  --panel: #0f172a;
-  --border: #1e293b;
-  --text: #e2e8f0;
+  --bg: #0b0f17;
+  --panel: #111827;
+  --border: #1f2937;
+  --text: #e5e7eb;
   --muted: #94a3b8;
   --cobalt: #38bdf8;
   --amber: #f59e0b;
   --emerald: #10b981;
   --danger: #ef4444;
+  --mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
 }
 
 * {
@@ -17,59 +18,58 @@
 }
 
 body {
-  background: radial-gradient(circle at top, #0f172a 0%, #05080f 70%);
+  background: var(--bg);
   color: var(--text);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: 12px;
   user-select: none;
 }
 
 #app {
-  width: 980px;
-  max-width: 98vw;
+  width: 960px;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 #hud {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 16px;
-  gap: 12px;
+  border-radius: 4px;
+  padding: 8px 14px;
+  gap: 10px;
 }
 
 .hud-left {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .brand {
-  font-weight: 800;
+  font-family: var(--mono);
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--cobalt);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
 }
 
 #level-badge {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 0.84rem;
   color: var(--text);
-}
-
-.hud-center {
-  flex: 1;
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--muted);
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
 }
 
 .hud-right {
@@ -77,32 +77,57 @@ body {
   gap: 6px;
 }
 
+#objective-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+}
+
+.obj-label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cobalt);
+}
+
+#objective-text {
+  color: var(--muted);
+  line-height: 1.35;
+}
+
 button {
-  background: #1e293b;
+  font-family: var(--mono);
+  background: #1a2232;
   color: var(--text);
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 6px 11px;
-  font-size: 0.82rem;
+  border: 1px solid #2b3648;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.12s, border-color 0.12s;
 }
 
 button:hover:not(:disabled) {
-  background: #334155;
+  background: #243044;
   border-color: var(--cobalt);
 }
 
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
 button.primary {
   background: #0284c7;
   border-color: var(--cobalt);
-  color: #fff;
+  color: #ffffff;
 }
 
 button.primary:hover {
@@ -111,11 +136,10 @@ button.primary:hover {
 
 #stage-wrap {
   position: relative;
-  background: #030712;
+  background: #070a10;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
 #game-canvas {
@@ -129,8 +153,7 @@ button.primary:hover {
 #level-modal {
   position: absolute;
   inset: 0;
-  background: rgba(3, 7, 18, 0.82);
-  backdrop-filter: blur(4px);
+  background: rgba(7, 10, 16, 0.88);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -144,23 +167,24 @@ button.primary:hover {
 .overlay-card,
 .modal-card {
   background: var(--panel);
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 24px 28px;
+  border: 1px solid #2b3648;
+  border-radius: 4px;
+  padding: 22px 26px;
   text-align: center;
-  max-width: 440px;
+  max-width: 420px;
   width: 90%;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 
 .overlay-card h2 {
+  font-family: var(--mono);
   color: var(--cobalt);
+  font-size: 1.1rem;
   margin-bottom: 8px;
 }
 
 .overlay-card p {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   margin-bottom: 18px;
 }
 
@@ -177,10 +201,15 @@ button.primary:hover {
   margin-bottom: 14px;
 }
 
+.modal-header h3 {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+
 #level-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .level-tile {
@@ -192,20 +221,30 @@ button.primary:hover {
 }
 
 .level-tile .lvl-num {
-  font-size: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
   color: var(--cobalt);
   font-weight: 700;
 }
 
 .level-tile .lvl-name {
-  font-size: 0.9rem;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.86rem;
   font-weight: 600;
 }
 
 #controls-hint {
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
   color: var(--muted);
-  padding: 0 4px;
+  padding: 2px 2px;
+}
+
+#status-readout {
+  font-family: var(--mono);
+  color: var(--text);
 }

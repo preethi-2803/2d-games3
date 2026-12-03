@@ -3,18 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cobalt Core — 6-Level Alignment Puzzle</title>
+  <title>Cobalt Quadrupole — 6-Level Alignment Puzzle</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
     <header id="hud">
       <div class="hud-left">
-        <span class="brand">COBALT CORE</span>
+        <span class="brand">COBALT QUADRUPOLE</span>
         <span id="level-badge">Level 1 / 6 — First Alignment</span>
-      </div>
-      <div class="hud-center">
-        <span id="objective-text">Route the beam into the receiver core.</span>
       </div>
       <div class="hud-right">
         <button id="btn-prev" title="Previous Level">◀</button>
@@ -23,6 +20,11 @@
         <button id="btn-reset" title="Reset Level (R)">Reset</button>
       </div>
     </header>
+
+    <div id="objective-bar">
+      <span class="obj-label">OBJECTIVE</span>
+      <span id="objective-text">Route the beam into the receiver core.</span>
+    </div>
 
     <main id="stage-wrap">
       <canvas id="game-canvas" width="960" height="600"></canvas>

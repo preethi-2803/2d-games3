@@ -14,16 +14,27 @@ export function renderScene(ctx, state, elapsed) {
   ctx.rect(0, 0, width, height);
   ctx.clip();
 
-  // Subtle background grid
-  ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+  // Subtle technical grid (20px minor, 40px major)
+  ctx.strokeStyle = 'rgba(31, 41, 55, 0.25)';
   ctx.lineWidth = 1;
-  const step = 40;
   ctx.beginPath();
-  for (let x = 0; x <= width; x += step) {
+  for (let x = 20; x < width; x += 40) {
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
   }
-  for (let y = 0; y <= height; y += step) {
+  for (let y = 20; y < height; y += 40) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(31, 41, 55, 0.55)';
+  ctx.beginPath();
+  for (let x = 0; x <= width; x += 40) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = 0; y <= height; y += 40) {
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
   }
@@ -53,23 +64,20 @@ export function renderScene(ctx, state, elapsed) {
     }
   }
 
-  // Draw beams with glow (aiming preview at 0.35 opacity)
+  // Draw beams (crisp aiming preview at 0.35 opacity)
   for (const b of state.beams) {
     const c = COLOR_MAP[b.color] || '#38bdf8';
     ctx.save();
     ctx.globalAlpha = 0.35;
     ctx.strokeStyle = c;
-    ctx.shadowColor = c;
-    ctx.shadowBlur = 14;
-    ctx.lineWidth = 3.5 * Math.min(1.4, b.power || 1);
+    ctx.lineWidth = 3 * Math.min(1.4, b.power || 1);
     ctx.beginPath();
     ctx.moveTo(b.x1, b.y1);
     ctx.lineTo(b.x2, b.y2);
     ctx.stroke();
 
     ctx.strokeStyle = '#ffffff';
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(b.x1, b.y1);
     ctx.lineTo(b.x2, b.y2);
@@ -84,14 +92,11 @@ export function renderScene(ctx, state, elapsed) {
       const r = 4 * Math.min(1.4, ion.power || 1);
       ctx.save();
       ctx.fillStyle = c;
-      ctx.shadowColor = c;
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(ion.x, ion.y, r, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
-      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.arc(ion.x, ion.y, r * 0.45, 0, Math.PI * 2);
       ctx.fill();
