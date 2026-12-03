@@ -24,8 +24,14 @@ export class LevelManager {
     return LEVELS.length;
   }
 
+  isUnlocked(index) {
+    return index === 0 || this.completed.has(index - 1);
+  }
+
   load(index) {
-    this.currentIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+    const target = Math.max(0, Math.min(LEVELS.length - 1, index));
+    if (!this.isUnlocked(target)) return null;
+    this.currentIndex = target;
     return LEVELS[this.currentIndex]();
   }
 
@@ -40,6 +46,7 @@ export class LevelManager {
         index: idx,
         id: lvl.id,
         name: lvl.name,
+        unlocked: this.isUnlocked(idx),
         completed: this.completed.has(idx),
       };
     });

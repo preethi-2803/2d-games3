@@ -9,6 +9,10 @@ const COLOR_MAP = {
 export function renderScene(ctx, state, elapsed) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, width, height);
+  ctx.clip();
 
   // Subtle background grid
   ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
@@ -262,4 +266,5 @@ export function renderScene(ctx, state, elapsed) {
 
     ctx.restore();
   }
+  ctx.restore();
 }

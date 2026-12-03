@@ -32,7 +32,10 @@ let lastTime = performance.now();
 let elapsed = 0;
 
 function loadLevel(index) {
-  state = manager.load(index);
+  if (!manager.isUnlocked(index)) return;
+  const loaded = manager.load(index);
+  if (!loaded) return;
+  state = loaded;
   state.ions = [];
   state.ionEmitTimer = 0;
   state.ionClock = 0;
@@ -47,7 +50,7 @@ function loadLevel(index) {
   levelBadge.textContent = `Level ${state.id} / ${manager.total} — ${state.name}`;
   objectiveText.textContent = state.objective;
   btnPrev.disabled = index === 0;
-  btnNext.disabled = index === manager.total - 1;
+  btnNext.disabled = index >= manager.total - 1 || !manager.isUnlocked(index + 1);
 }
 
 function showOverlay(title, desc, actionLabel, onAction) {
@@ -63,8 +66,11 @@ function openLevelModal() {
   for (const meta of manager.getMetadata()) {
     const btn = document.createElement('button');
     btn.className = 'level-tile';
-    btn.innerHTML = `<span class="lvl-num">LEVEL ${meta.id} ${meta.completed ? '✓' : ''}</span><span class="lvl-name">${meta.name}</span>`;
+    btn.disabled = !meta.unlocked;
+    const statusIcon = meta.completed ? '✓' : meta.unlocked ? '' : '🔒';
+    btn.innerHTML = `<span class="lvl-num">LEVEL ${meta.id} ${statusIcon}</span><span class="lvl-name">${meta.name}</span>`;
     btn.onclick = () => {
+      if (!meta.unlocked) return;
       levelModal.classList.add('hidden');
       loadLevel(meta.index);
     };
@@ -116,6 +122,7 @@ function loop(now) {
     } else if (allSatisfied) {
       state.won = true;
       manager.markCompleted(manager.currentIndex);
+      btnNext.disabled = manager.currentIndex >= manager.total - 1 || !manager.isUnlocked(manager.currentIndex + 1);
       sound.playWin();
       const isFinal = manager.currentIndex === manager.total - 1;
       showOverlay(

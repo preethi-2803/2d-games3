@@ -161,8 +161,15 @@ export function traceBeams(state, dt) {
       }
     }
 
-    const ex = ox + dx * closestT;
-    const ey = oy + dy * closestT;
+    let ex = ox + dx * closestT;
+    let ey = oy + dy * closestT;
+    if (!hitTarget) {
+      const boardT = rayRectIntersect(ox, oy, dx, dy, 0, 0, 960, 600);
+      if (boardT !== null && boardT < closestT) {
+        ex = ox + dx * boardT;
+        ey = oy + dy * boardT;
+      }
+    }
 
     segments.push({ x1: ox, y1: oy, x2: ex, y2: ey, color, power });
 
@@ -402,10 +409,10 @@ export function updateIons(state, dt) {
     (ion) =>
       !ion.absorbed &&
       ion.age < ION_MAX_AGE &&
-      ion.x >= -20 &&
-      ion.x <= 980 &&
-      ion.y >= -20 &&
-      ion.y <= 620
+      ion.x >= 0 &&
+      ion.x <= 960 &&
+      ion.y >= 0 &&
+      ion.y <= 600
   );
 
   for (const child of spawnedChildren) {
