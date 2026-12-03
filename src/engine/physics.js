@@ -17,6 +17,39 @@ function segmentCircleHit(x1, y1, x2, y2, cx, cy, r) {
   return Math.hypot(cx - px, cy - py) <= r;
 }
 
+function segmentRectHit(x1, y1, x2, y2, rx, ry, rw, rh) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let tmin = 0;
+  let tmax = 1;
+
+  if (dx === 0) {
+    if (x1 < rx || x1 > rx + rw) return false;
+  } else {
+    const invX = 1 / dx;
+    let t1 = (rx - x1) * invX;
+    let t2 = (rx + rw - x1) * invX;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return false;
+  }
+
+  if (dy === 0) {
+    if (y1 < ry || y1 > ry + rh) return false;
+  } else {
+    const invY = 1 / dy;
+    let t1 = (ry - y1) * invY;
+    let t2 = (ry + rh - y1) * invY;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return false;
+  }
+
+  return true;
+}
+
 function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
   const fx = ox - cx;
   const fy = oy - cy;
@@ -294,6 +327,16 @@ export function updateIons(state, dt) {
     ion.x += ion.vx * dt;
     ion.y += ion.vy * dt;
     ion.age += dt;
+
+    for (const h of state.hazards) {
+      if (h.type === 'gate' && h.allowedColor !== ion.color) {
+        if (segmentRectHit(prevX, prevY, ion.x, ion.y, h.x, h.y, h.w, h.h)) {
+          ion.absorbed = true;
+          break;
+        }
+      }
+    }
+    if (ion.absorbed) continue;
 
     for (const n of state.nodes) {
       if ((n.type !== 'relay' && n.type !== 'prism' && n.type !== 'coil' && n.type !== 'quadrupole') || n.id === ion.lastNodeId) continue;
