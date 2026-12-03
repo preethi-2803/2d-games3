@@ -49,10 +49,11 @@ export function renderScene(ctx, state, elapsed) {
     }
   }
 
-  // Draw beams with glow
+  // Draw beams with glow (aiming preview at 0.35 opacity)
   for (const b of state.beams) {
     const c = COLOR_MAP[b.color] || '#38bdf8';
     ctx.save();
+    ctx.globalAlpha = 0.35;
     ctx.strokeStyle = c;
     ctx.shadowColor = c;
     ctx.shadowBlur = 14;
@@ -212,12 +213,13 @@ export function renderScene(ctx, state, elapsed) {
     }
 
     // Quadrupole heat ring
-    if (n.type === 'quadrupole' && (n.heat || 0) > 0.02) {
+    const heat = n.ionHeat !== undefined ? n.ionHeat : (n.heat || 0);
+    if (n.type === 'quadrupole' && heat > 0.02) {
       ctx.rotate(-(n.angle || 0));
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n.heat);
+      ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * heat);
       ctx.stroke();
     }
 
@@ -228,7 +230,8 @@ export function renderScene(ctx, state, elapsed) {
   for (const rec of state.receivers) {
     const r = rec.radius || 24;
     const c = COLOR_MAP[rec.requiredColor] || '#38bdf8';
-    const satisfied = rec.activeStreams >= (rec.requiredStreams || 1);
+    const active = rec.ionActiveStreams || 0;
+    const satisfied = active >= (rec.requiredStreams || 1);
     const pulse = satisfied ? 1 + Math.sin(elapsed * 6) * 0.08 : 1;
 
     ctx.save();
@@ -254,7 +257,7 @@ export function renderScene(ctx, state, elapsed) {
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${rec.activeStreams}/${rec.requiredStreams}`, 0, 1);
+      ctx.fillText(`${active}/${rec.requiredStreams}`, 0, 1);
     }
 
     ctx.restore();
