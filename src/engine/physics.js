@@ -5,6 +5,7 @@ const ION_EMIT_INTERVAL = 0.14;
 const ION_MAX_AGE = 4.0;
 const MAX_IONS = 120;
 const ION_RECEIVER_WINDOW = 0.6;
+const ION_QUAD_WINDOW = 0.20;
 
 function segmentCircleHit(x1, y1, x2, y2, cx, cy, r) {
   const dx = x2 - x1;
@@ -264,7 +265,6 @@ export function updateIons(state, dt) {
   }
 
   const spawnedChildren = [];
-  const ionQuadHits = new Map();
 
   for (const ion of state.ions) {
     for (const n of state.nodes) {
@@ -333,8 +333,12 @@ export function updateIons(state, dt) {
           ion.x = n.x + Math.cos(n.angle) * exitR;
           ion.y = n.y + Math.sin(n.angle) * exitR;
           ion.lastNodeId = n.id;
-          if (n.type === 'quadrupole') {
-            ionQuadHits.set(n.id, (ionQuadHits.get(n.id) || 0) + (ion.power || 1));
+          if (n.type === 'quadrupole' && ion.streamId) {
+            if (!n.ionQuadTimers) n.ionQuadTimers = new Map();
+            n.ionQuadTimers.set(ion.streamId, {
+              exp: state.ionClock + ION_QUAD_WINDOW,
+              p: ion.power || 1,
+            });
           }
         } else if (n.type === 'coil') {
           const outAngle = Math.atan2(ion.vy, ion.vx) + (n.deflection || Math.PI / 3) * n.polarity;
@@ -384,7 +388,15 @@ export function updateIons(state, dt) {
 
   for (const n of state.nodes) {
     if (n.type === 'quadrupole') {
-      const incoming = ionQuadHits.get(n.id) || 0;
+      if (!n.ionQuadTimers) n.ionQuadTimers = new Map();
+      let incoming = 0;
+      for (const [sid, entry] of n.ionQuadTimers.entries()) {
+        if (entry.exp <= state.ionClock) {
+          n.ionQuadTimers.delete(sid);
+        } else {
+          incoming += entry.p;
+        }
+      }
       const threshold = n.safePower || 1.2;
       if (incoming > threshold) {
         n.ionHeat = Math.min(1, (n.ionHeat || 0) + dt * 0.45 * (incoming - threshold));

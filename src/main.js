@@ -61,7 +61,10 @@ function loadLevel(index) {
     r.ionStreamTimers = new Map();
   }
   for (const n of state.nodes) {
-    if (n.type === 'quadrupole') n.ionHeat = 0;
+    if (n.type === 'quadrupole') {
+      n.ionHeat = 0;
+      n.ionQuadTimers = new Map();
+    }
   }
   overlay.classList.add('hidden');
   levelBadge.textContent = `Level ${state.id} / ${manager.total} — ${state.name}`;
