@@ -104,6 +104,22 @@ export function renderScene(ctx, state, elapsed) {
     }
   }
 
+  // Draw absorption sparks
+  if (state.sparks && state.sparks.length > 0) {
+    for (const sp of state.sparks) {
+      const c = COLOR_MAP[sp.color] || '#38bdf8';
+      const alpha = Math.max(0, Math.min(1, sp.life / 0.25));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 6 + (1 - alpha) * 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // Draw emitters
   for (const em of state.emitters) {
     const c = COLOR_MAP[em.color] || '#38bdf8';

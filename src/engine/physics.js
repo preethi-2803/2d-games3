@@ -85,6 +85,11 @@ function rayRectIntersect(ox, oy, dx, dy, rx, ry, rw, rh) {
 
 export function updateHazards(state, dt, elapsed) {
   for (const h of state.hazards) {
+    if (h.type === 'gate' && Array.isArray(h.cycleColors) && h.cycleColors.length > 0) {
+      const period = h.cyclePeriod || 1.8;
+      const idx = Math.floor(elapsed / period) % h.cycleColors.length;
+      h.allowedColor = h.cycleColors[idx];
+    }
     if (h.type === 'tremor_pillar') {
       h.prevX = h.x;
       h.prevY = h.y;
@@ -242,6 +247,7 @@ export function traceBeams(state, dt) {
 
 export function updateIons(state, dt) {
   if (!state.ions) state.ions = [];
+  if (!state.sparks) state.sparks = [];
   if (typeof state.ionEmitTimer !== 'number') state.ionEmitTimer = 0;
   if (typeof state.ionClock !== 'number') state.ionClock = 0;
   state.ionClock += dt;
@@ -303,11 +309,13 @@ export function updateIons(state, dt) {
       if (h.type === 'gate' && h.allowedColor !== ion.color) {
         if (segmentRectHit(prevX, prevY, ion.x, ion.y, h.x, h.y, h.w, h.h)) {
           ion.absorbed = true;
+          state.sparks.push({ x: ion.x, y: ion.y, color: h.allowedColor || 'cobalt', life: 0.25 });
           break;
         }
       } else if (h.type === 'wall') {
         if (segmentRectHit(prevX, prevY, ion.x, ion.y, h.x, h.y, h.w, h.h)) {
           ion.absorbed = true;
+          state.sparks.push({ x: ion.x, y: ion.y, color: ion.color || 'cobalt', life: 0.25 });
           break;
         }
       } else if (h.type === 'tremor_pillar') {
@@ -315,6 +323,7 @@ export function updateIons(state, dt) {
         const hPrevY = typeof h.prevY === 'number' ? h.prevY : h.y;
         if (segmentRectHit(prevX - hPrevX, prevY - hPrevY, ion.x - h.x, ion.y - h.y, 0, 0, h.w, h.h)) {
           ion.absorbed = true;
+          state.sparks.push({ x: ion.x, y: ion.y, color: 'amber', life: 0.25 });
           break;
         }
       }
@@ -431,6 +440,9 @@ export function updateIons(state, dt) {
     if (state.ions.length >= MAX_IONS) break;
     state.ions.push(child);
   }
+
+  for (const sp of state.sparks) sp.life -= dt;
+  state.sparks = state.sparks.filter((sp) => sp.life > 0);
 
   return (
     state.receivers.length > 0 &&

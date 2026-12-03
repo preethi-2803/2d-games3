@@ -54,6 +54,7 @@ function loadLevel(index) {
   btnPause.textContent = 'Pause';
   btnPause.disabled = false;
   state.ions = [];
+  state.sparks = [];
   state.ionEmitTimer = 0;
   state.ionClock = 0;
   for (const r of state.receivers) {
