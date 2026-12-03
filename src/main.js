@@ -35,6 +35,14 @@ function loadLevel(index) {
   state = manager.load(index);
   state.ions = [];
   state.ionEmitTimer = 0;
+  state.ionClock = 0;
+  for (const r of state.receivers) {
+    r.ionActiveStreams = 0;
+    r.ionStreamTimers = new Map();
+  }
+  for (const n of state.nodes) {
+    if (n.type === 'quadrupole') n.ionHeat = 0;
+  }
   overlay.classList.add('hidden');
   levelBadge.textContent = `Level ${state.id} / ${manager.total} — ${state.name}`;
   objectiveText.textContent = state.objective;
@@ -89,11 +97,11 @@ function loop(now) {
 
   if (state && !state.won && !state.failed) {
     updateHazards(state, dt, elapsed);
-    updateIons(state, dt);
-    const allSatisfied = traceBeams(state, dt);
+    const allSatisfied = updateIons(state, dt);
+    traceBeams(state, dt);
 
     const satisfiedCount = state.receivers.filter(
-      (r) => r.activeStreams >= (r.requiredStreams || 1)
+      (r) => (r.ionActiveStreams || 0) >= (r.requiredStreams || 1)
     ).length;
     statusReadout.textContent = `Receivers: ${satisfiedCount} / ${state.receivers.length}`;
 
