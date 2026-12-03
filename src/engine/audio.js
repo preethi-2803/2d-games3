@@ -3,6 +3,12 @@
 class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.muted = false;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
   }
 
   _ensure() {
@@ -16,6 +22,7 @@ class SoundEngine {
   }
 
   playClick(pitch = 520) {
+    if (this.muted) return;
     this._ensure();
     if (!this.ctx) return;
     const osc = this.ctx.createOscillator();
@@ -31,6 +38,7 @@ class SoundEngine {
   }
 
   playWin() {
+    if (this.muted) return;
     this._ensure();
     if (!this.ctx) return;
     const notes = [440, 554.37, 659.25, 880];
@@ -50,6 +58,7 @@ class SoundEngine {
   }
 
   playOverload() {
+    if (this.muted) return;
     this._ensure();
     if (!this.ctx) return;
     const osc = this.ctx.createOscillator();

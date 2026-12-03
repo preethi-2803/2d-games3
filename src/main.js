@@ -13,6 +13,8 @@ const statusReadout = document.getElementById('status-readout');
 
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
+const btnPause = document.getElementById('btn-pause');
+const btnMute = document.getElementById('btn-mute');
 const btnReset = document.getElementById('btn-reset');
 const btnSelect = document.getElementById('btn-select');
 
@@ -30,12 +32,27 @@ const manager = new LevelManager();
 let state = null;
 let lastTime = performance.now();
 let elapsed = 0;
+let paused = false;
+
+function setPaused(next) {
+  if (!state || state.won || state.failed) return;
+  paused = next;
+  btnPause.textContent = paused ? 'Resume' : 'Pause';
+  if (paused) {
+    showOverlay('Paused', 'Simulation paused.', 'Resume', () => setPaused(false));
+  } else {
+    overlay.classList.add('hidden');
+  }
+}
 
 function loadLevel(index) {
   if (!manager.isUnlocked(index)) return;
   const loaded = manager.load(index);
   if (!loaded) return;
   state = loaded;
+  paused = false;
+  btnPause.textContent = 'Pause';
+  btnPause.disabled = false;
   state.ions = [];
   state.ionEmitTimer = 0;
   state.ionClock = 0;
@@ -91,17 +108,28 @@ new InputHandler(
 
 btnPrev.onclick = () => loadLevel(manager.currentIndex - 1);
 btnNext.onclick = () => loadLevel(manager.currentIndex + 1);
+btnPause.onclick = () => setPaused(!paused);
+btnMute.onclick = () => {
+  const muted = sound.toggleMute();
+  btnMute.textContent = muted ? 'Sound: Off' : 'Sound: On';
+};
 btnReset.onclick = () => loadLevel(manager.currentIndex);
 btnSelect.onclick = openLevelModal;
 btnCloseModal.onclick = () => levelModal.classList.add('hidden');
 btnOverlayReplay.onclick = () => loadLevel(manager.currentIndex);
 
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'p' || e.key === 'P') && levelModal.classList.contains('hidden')) {
+    setPaused(!paused);
+  }
+});
+
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  elapsed += dt;
 
-  if (state && !state.won && !state.failed) {
+  if (state && !state.won && !state.failed && !paused) {
+    elapsed += dt;
     updateHazards(state, dt, elapsed);
     const allSatisfied = updateIons(state, dt);
     traceBeams(state, dt);
@@ -112,6 +140,7 @@ function loop(now) {
     statusReadout.textContent = `Receivers: ${satisfiedCount} / ${state.receivers.length}`;
 
     if (state.failed) {
+      btnPause.disabled = true;
       sound.playOverload();
       showOverlay(
         'Quadrupole Overload!',
@@ -121,6 +150,7 @@ function loop(now) {
       );
     } else if (allSatisfied) {
       state.won = true;
+      btnPause.disabled = true;
       manager.markCompleted(manager.currentIndex);
       btnNext.disabled = manager.currentIndex >= manager.total - 1 || !manager.isUnlocked(manager.currentIndex + 1);
       sound.playWin();

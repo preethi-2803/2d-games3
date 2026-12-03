@@ -14,10 +14,37 @@ export const LEVELS = [
   createLevel6,
 ];
 
+const STORAGE_KEY = 'cobalt_quadrupole_completed';
+
 export class LevelManager {
   constructor() {
     this.currentIndex = 0;
-    this.completed = new Set();
+    this.completed = this._loadSaved();
+  }
+
+  _loadSaved() {
+    try {
+      const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
+      if (!raw) return new Set();
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return new Set();
+      return new Set(
+        parsed.filter((i) => Number.isInteger(i) && i >= 0 && i < LEVELS.length)
+      );
+    } catch {
+      return new Set();
+    }
+  }
+
+  _save() {
+    try {
+      globalThis.localStorage?.setItem(
+        STORAGE_KEY,
+        JSON.stringify([...this.completed])
+      );
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
   }
 
   get total() {
@@ -37,6 +64,7 @@ export class LevelManager {
 
   markCompleted(index) {
     this.completed.add(index);
+    this._save();
   }
 
   getMetadata() {
