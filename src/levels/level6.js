@@ -22,8 +22,6 @@ export function createLevel6() {
       },
       { id: 'c1', type: 'coil', x: 390, y: 208, polarity: -1, deflection: Math.PI / 2.5, radius: 21 },
       { id: 'q1', type: 'quadrupole', x: 390, y: 392, angle: 0, radius: 21, fieldRadius: 75, fieldStrength: 0.35, safePower: 1.1, heat: 0, poles: ['N', 'S', 'N', 'S'] },
-      { id: 'n1', type: 'relay', x: 640, y: 160, angle: Math.PI * 0.75, radius: 20 },
-      { id: 'n2', type: 'relay', x: 640, y: 440, angle: -Math.PI * 0.75, radius: 20 },
     ],
     hazards: [
       { type: 'tremor_pillar', baseX: 300, baseY: 190, x: 300, y: 190, w: 26, h: 80, axis: 'y', amplitude: 45, speed: 1.4, phase: 0 },
