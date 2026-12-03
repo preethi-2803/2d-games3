@@ -12,11 +12,11 @@ export function createLevel1() {
     nodes: [
       { id: 'n1', type: 'relay', x: 340, y: 180, angle: Math.PI / 2, radius: 22 },
       { id: 'n2', type: 'relay', x: 340, y: 420, angle: -Math.PI / 4, radius: 22 },
-      { id: 'n3', type: 'relay', x: 620, y: 300, angle: Math.PI, radius: 22 },
+      { id: 'n3', type: 'relay', x: 548, y: 300, angle: Math.PI, radius: 22 },
     ],
     hazards: [
-      { type: 'wall', x: 460, y: 120, w: 30, h: 140 },
-      { type: 'wall', x: 460, y: 340, w: 30, h: 140 },
+      { type: 'wall', x: 460, y: 110, w: 30, h: 90 },
+      { type: 'wall', x: 460, y: 400, w: 30, h: 90 },
     ],
     receivers: [
       { id: 'r1', x: 840, y: 300, radius: 26, requiredColor: 'cobalt', requiredStreams: 2 },
