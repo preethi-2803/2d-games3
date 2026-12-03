@@ -6,6 +6,8 @@ const ION_MAX_AGE = 4.0;
 const MAX_IONS = 120;
 const ION_RECEIVER_WINDOW = 0.6;
 const ION_QUAD_WINDOW = 0.20;
+const TREMOR_FIELD_RADIUS = 85;
+const TREMOR_FIELD_STRENGTH = 0.28;
 
 function segmentCircleHit(x1, y1, x2, y2, cx, cy, r) {
   const dx = x2 - x1;
@@ -290,6 +292,25 @@ export function updateIons(state, dt) {
         const phi = Math.atan2(v, u);
         const omega = strength * falloff * Math.sin(2 * phi) * (ION_SPEED / fieldR);
         const dAngle = omega * dt;
+        const cosD = Math.cos(dAngle);
+        const sinD = Math.sin(dAngle);
+        const nvx = ion.vx * cosD - ion.vy * sinD;
+        const nvy = ion.vx * sinD + ion.vy * cosD;
+        ion.vx = nvx;
+        ion.vy = nvy;
+      }
+    }
+
+    for (const h of state.hazards) {
+      if (h.type !== 'tremor_pillar') continue;
+      const hx = h.x + h.w / 2;
+      const hy = h.y + h.h / 2;
+      const relY = ion.y - hy;
+      const dist = Math.hypot(ion.x - hx, relY);
+      if (dist > 1e-4 && dist < TREMOR_FIELD_RADIUS) {
+        const falloff = 1 - dist / TREMOR_FIELD_RADIUS;
+        const sign = relY >= 0 ? 1 : -1;
+        const dAngle = sign * TREMOR_FIELD_STRENGTH * falloff * (ION_SPEED / TREMOR_FIELD_RADIUS) * dt;
         const cosD = Math.cos(dAngle);
         const sinD = Math.sin(dAngle);
         const nvx = ion.vx * cosD - ion.vy * sinD;

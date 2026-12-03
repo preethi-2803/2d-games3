@@ -56,6 +56,16 @@ export function renderScene(ctx, state, elapsed) {
       ctx.fillRect(h.x, h.y, h.w, h.h);
       ctx.strokeRect(h.x, h.y, h.w, h.h);
     } else if (h.type === 'tremor_pillar') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.arc(h.x + h.w / 2, h.y + h.h / 2, 85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.fillStyle = '#78350f';
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2;
