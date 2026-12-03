@@ -70,7 +70,7 @@ export class InputHandler {
           this.draggingNode.polarity *= -1;
           sound.playClick(this.draggingNode.polarity > 0 ? 640 : 420);
         } else if (this.draggingNode.rotatable !== false) {
-          this.draggingNode.angle += Math.PI / 6;
+          this.draggingNode.angle += Math.PI / 12;
           sound.playClick(520);
         }
       } else {
