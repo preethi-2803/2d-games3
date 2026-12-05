@@ -27,6 +27,7 @@ const btnOverlayReplay = document.getElementById('btn-overlay-replay');
 const levelModal = document.getElementById('level-modal');
 const levelGrid = document.getElementById('level-grid');
 const btnCloseModal = document.getElementById('btn-close-modal');
+const btnResetProgress = document.getElementById('btn-reset-progress');
 
 const manager = new LevelManager();
 let state = null;
@@ -120,6 +121,11 @@ btnMute.onclick = () => {
 btnReset.onclick = () => loadLevel(manager.currentIndex);
 btnSelect.onclick = openLevelModal;
 btnCloseModal.onclick = () => levelModal.classList.add('hidden');
+btnResetProgress.onclick = () => {
+  manager.resetProgress();
+  loadLevel(0);
+  openLevelModal();
+};
 btnOverlayReplay.onclick = () => loadLevel(manager.currentIndex);
 
 window.addEventListener('keydown', (e) => {

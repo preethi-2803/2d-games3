@@ -67,6 +67,15 @@ export class LevelManager {
     this._save();
   }
 
+  resetProgress() {
+    this.completed.clear();
+    try {
+      globalThis.localStorage?.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   getMetadata() {
     return LEVELS.map((factory, idx) => {
       const lvl = factory();
